@@ -1,0 +1,23 @@
+{
+  "name": "bitaxe-pool-manager",
+  "version": "1.5.0",
+  "description": "BitAxe Pool Preset Manager",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.0.0"
+  },
+  "build": {
+    "appId": "com.bitaxe.poolmanager",
+    "productName": "BitAxe Pool Manager",
+    "icon": "assets/icon.png",
+    "directories": { "output": "dist" },
+    "linux": { "target": "AppImage", "icon": "assets/icon.png" },
+    "win": { "target": "nsis", "icon": "assets/icon.png" },
+    "mac": { "target": "dmg", "icon": "assets/icon.png" }
+  }
+}

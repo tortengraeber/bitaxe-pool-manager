@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BitAxe">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<title>BitAxe Pool Manager</title>
+<style>
+/* ─── iOS Design Tokens ─────────────────────────────────────── */
+:root {
+  --bg:        #000000;
+  --bg2:       #1c1c1e;
+  --bg3:       #2c2c2e;
+  --bg4:       #3a3a3c;
+  --sep:       rgba(255,255,255,.12);
+  --text:      #ffffff;
+  --text2:     rgba(235,235,245,.6);
+  --text3:     rgba(235,235,245,.3);
+  --accent:    #ff9f0a;
+  --blue:      #0a84ff;
+  --green:     #30d158;
+  --red:       #ff453a;
+  --yellow:    #ffd60a;
+  --fill1:     rgba(255,255,255,.08);
+  --fill2:     rgba(255,255,255,.05);
+  --safe-t:    env(safe-area-inset-top,    44px);
+  --safe-b:    env(safe-area-inset-bottom, 34px);
+  --r:         12px;
+  --nav-h:     calc(44px + var(--safe-t));
+  --tab-h:     calc(49px + var(--safe-b));
+  --fs:        1;
+}
+[data-theme="midnight"] {
+  --bg:#000010; --bg2:#1a1a2e; --bg3:#16213e; --bg4:#0f3460;
+  --sep:rgba(130,140,248,.18); --text:#e8e8ff;
+  --text2:rgba(200,205,255,.6); --text3:rgba(200,205,255,.3);
+  --accent:#818cf8; --blue:#38bdf8; --green:#34d399; --red:#f87171; --yellow:#fbbf24;
+  --fill1:rgba(130,140,248,.1); --fill2:rgba(130,140,248,.05);
+}
+[data-theme="matrix"] {
+  --bg:#000500; --bg2:#001a00; --bg3:#002200; --bg4:#003300;
+  --sep:rgba(0,255,65,.15); --text:#00ff41;
+  --text2:rgba(0,255,65,.6); --text3:rgba(0,255,65,.3);
+  --accent:#00ff41; --blue:#00e5ff; --green:#00ff41; --red:#ff453a; --yellow:#ffd60a;
+  --fill1:rgba(0,255,65,.08); --fill2:rgba(0,255,65,.04);
+}
+[data-theme="amber"] {
+  --bg:#0d0900; --bg2:#1c1200; --bg3:#261a00; --bg4:#342300;
+  --sep:rgba(255,214,10,.15); --text:#ffd60a;
+  --text2:rgba(255,214,10,.6); --text3:rgba(255,214,10,.3);
+  --accent:#ff9f0a; --blue:#5ac8fa; --green:#30d158; --red:#ff453a; --yellow:#ffd60a;
+  --fill1:rgba(255,214,10,.08); --fill2:rgba(255,214,10,.04);
+}
+
+/* ─── Reset ─────────────────────────────────────────────────── */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { height:100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-size: calc(15px * var(--fs));
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── Navigation Bar ─────────────────────────────────────────── */
+.navbar {
+  height: var(--nav-h);
+  padding-top: var(--safe-t);
+  padding-left: 16px; padding-right: 16px;
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(28,28,30,.9);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border-bottom: 0.5px solid var(--sep);
+  flex-shrink: 0;
+  position: relative; z-index: 10;
+}
+.navbar-title { font-size: 17px; font-weight: 600; letter-spacing: -.3px; flex:1; }
+.navbar-btn {
+  width: 32px; height: 32px; border: none; cursor: pointer;
+  background: var(--fill1); border-radius: 50%;
+  color: var(--accent); font-size: 15px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: opacity .12s;
+}
+.navbar-btn:active { opacity: .5; }
+
+/* ─── Tab Bar (bottom) ───────────────────────────────────────── */
+.tabbar {
+  height: var(--tab-h);
+  padding-bottom: var(--safe-b);
+  display: flex;
+  background: rgba(28,28,30,.9);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border-top: 0.5px solid var(--sep);
+  flex-shrink: 0;
+}
+.tab {
+  flex: 1; border: none; background: transparent; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; color: var(--text3);
+  font-size: 10px; font-weight: 500; letter-spacing: .01em;
+  transition: color .15s;
+}
+.tab.active { color: var(--accent); }
+.tab svg { width: 24px; height: 24px; }
+.tab.active svg path, .tab.active svg rect, .tab.active svg circle { fill: var(--accent); }
+.tab svg path, .tab svg rect, .tab svg circle { fill: var(--text3); transition: fill .15s; }
+
+/* ─── Scrollable content ─────────────────────────────────────── */
+.content { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.page { display: none; padding: 20px 16px 24px; }
+.page.active { display: block; animation: fadeIn .2s ease; }
+@keyframes fadeIn { from { opacity:.6; transform:translateY(4px) } to { opacity:1; transform:none } }
+
+/* ─── Section title (iOS grouped style) ─────────────────────── */
+.s-title {
+  font-size: 13px; font-weight: 400;
+  color: var(--text3);
+  text-transform: uppercase; letter-spacing: .05em;
+  padding: 0 6px 6px; margin-top: 28px;
+}
+.s-title:first-child { margin-top: 0; }
+.s-footer {
+  font-size: 13px; color: var(--text3);
+  padding: 8px 6px 0; line-height: 1.5;
+}
+
+/* ─── Grouped list (iOS inset) ───────────────────────────────── */
+.g-list { background: var(--bg2); border-radius: var(--r); overflow: hidden; margin-bottom: 4px; }
+.g-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 16px; min-height: 44px;
+  border-bottom: 0.5px solid var(--sep);
+  transition: background .1s;
+}
+.g-row:last-child { border-bottom: none; }
+.g-row:active { background: var(--fill1); }
+.g-row-icon { width: 30px; height: 30px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.g-row-label { font-size: 15px; flex:1; }
+.g-row-value { font-size: 15px; color: var(--text3); }
+.g-row-chevron { color: var(--text3); font-size: 11px; margin-left: 4px; }
+.g-row-input {
+  flex:1; border: none; background: transparent;
+  color: var(--text); font-size: 15px;
+  font-family: -apple-system, sans-serif;
+  text-align: right; outline: none;
+  caret-color: var(--accent);
+}
+.g-row-input::placeholder { color: var(--text3); }
+.g-row-input.mono { font-family: 'Menlo', 'SF Mono', monospace; font-size: 13px; }
+
+/* ─── iOS Toggle ─────────────────────────────────────────────── */
+.ios-toggle { position: relative; width: 51px; height: 31px; flex-shrink: 0; cursor: pointer; }
+.ios-toggle input { opacity:0; width:0; height:0; position:absolute; }
+.ios-toggle-track {
+  position: absolute; inset: 0; border-radius: 31px;
+  background: var(--bg4); transition: background .22s;
+}
+.ios-toggle-track::after {
+  content: ''; position: absolute;
+  left: 2px; top: 2px; width: 27px; height: 27px;
+  border-radius: 50%; background: #fff;
+  box-shadow: 0 2px 6px rgba(0,0,0,.4);
+  transition: transform .22s cubic-bezier(.34,1.2,.64,1);
+}
+.ios-toggle input:checked ~ .ios-toggle-track { background: var(--green); }
+.ios-toggle input:checked ~ .ios-toggle-track::after { transform: translateX(20px); }
+
+/* ─── Stats cards (Fleet) ────────────────────────────────────── */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+.stat-card { background: var(--bg2); border-radius: var(--r); padding: 14px 16px; }
+.stat-label { font-size: 12px; color: var(--text3); font-weight: 500; letter-spacing: .01em; }
+.stat-value { font-size: 24px; font-weight: 700; letter-spacing: -.5px; margin-top: 4px; line-height: 1; }
+.stat-unit { font-size: 13px; font-weight: 400; color: var(--text3); }
+
+/* ─── Miner Card ─────────────────────────────────────────────── */
+.miner-card {
+  background: var(--bg2); border-radius: var(--r);
+  margin-bottom: 12px; overflow: hidden;
+}
+.miner-card.online  { border-top: 2.5px solid var(--green); }
+.miner-card.offline { border-top: 2.5px solid var(--red); }
+.miner-card.loading { border-top: 2.5px solid var(--yellow); }
+.mc-head {
+  padding: 14px 16px 10px;
+  display: flex; align-items: center; gap: 10px;
+  border-bottom: 0.5px solid var(--sep);
+}
+.mc-body { padding: 12px 16px 14px; }
+
+/* ─── Status dot ─────────────────────────────────────────────── */
+.dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--text3); }
+.dot.online  { background: var(--green); box-shadow: 0 0 8px var(--green); }
+.dot.offline { background: var(--red); }
+.dot.loading { background: var(--yellow); animation: blink 1.2s ease infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.25} }
+
+/* ─── Metrics row ────────────────────────────────────────────── */
+.metrics { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 12px; }
+.metric { background: var(--fill1); border-radius: 10px; padding: 10px 8px; text-align: center; }
+.metric-lbl { font-size: 10px; color: var(--text3); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
+.metric-val { font-size: 16px; font-weight: 700; letter-spacing: -.3px; margin-top: 4px; line-height: 1.1; }
+
+/* ─── Pool info ──────────────────────────────────────────────── */
+.pool-box {
+  background: var(--fill1); border-radius: 10px;
+  padding: 10px 12px; margin-bottom: 12px;
+  font-size: 12px; line-height: 1.6;
+}
+.pool-box-lbl { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .05em; font-weight: 500; margin-bottom: 2px; }
+
+/* ─── Preset pill (active indicator) ────────────────────────── */
+.preset-pill {
+  background: rgba(255,159,10,.12);
+  border: 1px solid rgba(255,159,10,.3);
+  border-radius: var(--r); padding: 12px 14px; margin-bottom: 16px;
+  display: flex; align-items: center; gap: 10px;
+}
+.preset-pill-info { flex:1; }
+.preset-pill-name { font-size: 14px; font-weight: 600; color: var(--accent); }
+.preset-pill-url  { font-size: 11px; color: var(--text3); font-family: 'Menlo', monospace; margin-top: 1px; }
+
+/* ─── Slot buttons ───────────────────────────────────────────── */
+.slot-wrap { display: flex; flex-direction: column; gap: 8px; }
+.slot-row  { display: flex; align-items: center; gap: 8px; }
+.slot-lbl  { font-size: 11px; color: var(--text3); font-weight: 500; width: 44px; flex-shrink: 0; }
+.slot-btn  {
+  flex: 1; padding: 11px 12px; border-radius: 10px;
+  border: 1.5px solid; background: transparent;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  font-family: -apple-system, sans-serif; letter-spacing: -.2px;
+  transition: opacity .12s; text-align: center;
+}
+.slot-btn:active { opacity: .45; }
+
+/* ─── Preset list item ───────────────────────────────────────── */
+.preset-item {
+  background: var(--bg2); border-radius: var(--r);
+  margin-bottom: 10px; overflow: hidden;
+  border: 1.5px solid transparent; transition: border-color .15s;
+}
+.preset-item.selected { border-color: var(--accent); }
+.preset-item-main {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px; cursor: pointer;
+}
+.preset-item-icon {
+  width: 38px; height: 38px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.preset-item-info { flex:1; min-width:0; }
+.preset-item-name { font-size: 15px; font-weight: 600; }
+.preset-item-url  { font-size: 12px; color: var(--text3); font-family: 'Menlo', monospace; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preset-item-tags { display: flex; gap: 5px; margin-top: 4px; }
+.tag {
+  font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 20px;
+  background: var(--fill1); color: var(--text3);
+}
+.tag.green { background: rgba(48,209,88,.15); color: var(--green); }
+.preset-item-actions { padding: 0 16px 12px; display: flex; gap: 8px; border-top: 0.5px solid var(--sep); padding-top: 10px; }
+
+/* ─── Miner list item (Settings page) ───────────────────────── */
+.miner-item {
+  background: var(--bg2); border-radius: var(--r); margin-bottom: 10px; overflow: hidden;
+}
+.miner-item-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px;
+}
+
+/* ─── Buttons ────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 18px; border: none; border-radius: 10px;
+  font-size: 15px; font-weight: 400; letter-spacing: -.2px; cursor: pointer;
+  font-family: -apple-system, sans-serif;
+  background: var(--fill1); color: var(--blue);
+  transition: opacity .12s;
+}
+.btn:active { opacity: .5; }
+.btn-primary { background: var(--accent); color: #000; font-weight: 600; }
+.btn-sm { padding: 7px 14px; font-size: 13px; border-radius: 8px; }
+.btn-danger { color: var(--red); background: rgba(255,69,58,.1); }
+.btn-full { width: 100%; border-radius: 12px; padding: 14px; font-size: 16px; font-weight: 600; }
+.icon-btn {
+  width: 32px; height: 32px; border: none; background: transparent;
+  color: var(--text3); border-radius: 8px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; font-size: 14px;
+  transition: opacity .12s;
+}
+.icon-btn:active { opacity: .5; }
+
+/* ─── Bottom Sheet ───────────────────────────────────────────── */
+.overlay {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex; flex-direction: column; justify-content: flex-end;
+}
+.overlay.hidden { display: none; }
+.sheet {
+  background: var(--bg2); border-radius: 20px 20px 0 0;
+  max-height: 92vh; display: flex; flex-direction: column;
+  padding-bottom: var(--safe-b);
+  animation: slideUp .3s cubic-bezier(.32,1,.23,1);
+}
+@keyframes slideUp { from { transform: translateY(100%) } to { transform: none } }
+.sheet-grab { width: 36px; height: 5px; background: var(--bg4); border-radius: 3px; margin: 10px auto 4px; flex-shrink: 0; }
+.sheet-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 16px 12px; flex-shrink: 0;
+}
+.sheet-nav-title { font-size: 17px; font-weight: 600; letter-spacing: -.3px; }
+.sheet-nav-btn { font-size: 15px; color: var(--accent); background: none; border: none; cursor: pointer; padding: 4px 0; font-family: -apple-system, sans-serif; font-weight: 600; }
+.sheet-nav-btn:active { opacity: .5; }
+.sheet-scroll { padding: 0 16px 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+/* ─── Color picker ───────────────────────────────────────────── */
+.color-row { display: flex; gap: 10px; flex-wrap: wrap; padding: 4px 0; }
+.swatch { width: 32px; height: 32px; border-radius: 50%; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.swatch.on { box-shadow: 0 0 0 3px var(--bg3), 0 0 0 5px white; transform: scale(1.1); }
+
+/* ─── Theme grid ─────────────────────────────────────────────── */
+.theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.theme-card {
+  background: var(--bg3); border: 2px solid var(--bg4); border-radius: var(--r);
+  padding: 12px; cursor: pointer; text-align: center;
+  font-size: 13px; color: var(--text3);
+  font-family: -apple-system, sans-serif;
+  transition: border-color .15s, color .15s;
+}
+.theme-card.on { border-color: var(--accent); color: var(--text); }
+.theme-card:active { opacity: .7; }
+.theme-preview { height: 38px; border-radius: 8px; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+
+/* ─── Font size control ──────────────────────────────────────── */
+.fs-control { display: flex; align-items: center; gap: 14px; padding: 6px 0; }
+.fs-track { flex:1; height: 4px; background: var(--bg4); border-radius: 4px; }
+.fs-fill  { height: 4px; background: var(--accent); border-radius: 4px; transition: width .15s; }
+.fs-lbl   { font-size: 13px; color: var(--text3); font-family: 'Menlo', monospace; width: 38px; text-align: right; }
+
+/* ─── Info box ───────────────────────────────────────────────── */
+.info-box { background: rgba(10,132,255,.1); border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--blue); line-height: 1.55; margin-bottom: 4px; }
+
+/* ─── Empty state ────────────────────────────────────────────── */
+.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 56px 20px; gap: 10px; color: var(--text3); text-align: center; }
+.empty-icon { font-size: 56px; opacity: .25; }
+.empty-title { font-size: 18px; font-weight: 600; color: var(--text2); }
+
+/* ─── Inspect table ──────────────────────────────────────────── */
+.inspect-row { display: flex; gap: 10px; padding: 8px 0; border-bottom: 0.5px solid var(--sep); font-size: 12px; font-family: 'Menlo', monospace; }
+.inspect-row:last-child { border-bottom: none; }
+.inspect-key { color: var(--text3); min-width: 170px; flex-shrink: 0; }
+.inspect-key.hl { color: var(--accent); }
+.inspect-val { color: var(--text2); word-break: break-all; }
+
+/* ─── Toast ──────────────────────────────────────────────────── */
+.toast-stack { position: fixed; bottom: calc(var(--safe-b) + 64px); left: 50%; transform: translateX(-50%); z-index: 200; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.toast {
+  background: rgba(44,44,46,.96);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border: 0.5px solid var(--sep); border-radius: 22px;
+  padding: 10px 20px; font-size: 14px; font-weight: 500; white-space: nowrap;
+  animation: popIn .25s cubic-bezier(.34,1.5,.64,1);
+  display: flex; align-items: center; gap: 8px;
+}
+.toast-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.toast.success .toast-dot { background: var(--green); }
+.toast.error   .toast-dot { background: var(--red); }
+.toast.info    .toast-dot { background: var(--blue); }
+@keyframes popIn { from{opacity:0;transform:scale(.8)translateY(8px)} to{opacity:1;transform:none} }
+
+::-webkit-scrollbar { width: 0; }
+</style>
+</head>
+<body>
+
+<!-- ─── Navigation Bar ─────────────────────────────────── -->
+<div class="navbar">
+  <div class="navbar-title" id="navTitle">Fleet</div>
+  <button class="navbar-btn" id="navActionBtn" onclick="navAction()">+</button>
+  <button class="navbar-btn" onclick="openSettings()" style="margin-left:4px">⚙</button>
+</div>
+
+<!-- ─── Content ──────────────────────────────────────────── -->
+<div class="content">
+
+  <!-- Fleet -->
+  <div class="page active" id="page-fleet">
+    <div class="stats-grid" id="fleetStats"></div>
+    <div id="applyBar"></div>
+    <div id="minerCards"></div>
+  </div>
+
+  <!-- Presets -->
+  <div class="page" id="page-presets">
+    <div id="presetList"></div>
+  </div>
+
+  <!-- Miner verwalten -->
+  <div class="page" id="page-miners">
+    <div id="minerList"></div>
+  </div>
+
+</div>
+
+<!-- ─── Tab Bar ───────────────────────────────────────────── -->
+<div class="tabbar">
+  <button class="tab active" id="tab-fleet" onclick="showPage('fleet')">
+    <svg viewBox="0 0 24 24"><rect x="2" y="3" width="8" height="8" rx="1.5"/><rect x="14" y="3" width="8" height="8" rx="1.5"/><rect x="2" y="13" width="8" height="8" rx="1.5"/><rect x="14" y="13" width="8" height="8" rx="1.5"/></svg>
+    Fleet
+  </button>
+  <button class="tab" id="tab-presets" onclick="showPage('presets')">
+    <svg viewBox="0 0 24 24"><path d="M13 2L4.09 12.26a1 1 0 0 0 .91 1.74H11l-1 8 8.91-10.26A1 1 0 0 0 18 10h-6z"/></svg>
+    Presets
+  </button>
+  <button class="tab" id="tab-miners" onclick="showPage('miners')">
+    <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M8 4v16M2 10h20"/></svg>
+    Miner
+  </button>
+</div>
+
+<!-- ═══════════════ SHEETS ═══════════════════════════════ -->
+
+<!-- Preset Sheet -->
+<div class="overlay hidden" id="presetSheet">
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <div class="sheet-nav">
+      <button class="sheet-nav-btn" onclick="closeSheet('presetSheet')">Abbrechen</button>
+      <span class="sheet-nav-title" id="presetSheetTitle">Neues Preset</span>
+      <button class="sheet-nav-btn" onclick="savePreset()">Sichern</button>
+    </div>
+    <div class="sheet-scroll">
+
+      <div class="s-title">Allgemein</div>
+      <div class="g-list">
+        <div class="g-row">
+          <span class="g-row-label">Name</span>
+          <input class="g-row-input" id="pName" placeholder="CKPool Solo" autocomplete="off"/>
+        </div>
+        <div class="g-row">
+          <span class="g-row-label">Icon</span>
+          <input class="g-row-input" id="pIcon" placeholder="⛏️" maxlength="4" style="max-width:60px"/>
+        </div>
+        <div class="g-row" style="flex-wrap:wrap;padding:12px 16px;gap:10px">
+          <span class="g-row-label" style="flex-basis:100%">Farbe</span>
+          <div class="color-row" id="colorRow">
+            <div class="swatch on" style="background:#ff9f0a" data-c="#ff9f0a" onclick="pickColor(this)"></div>
+            <div class="swatch"    style="background:#0a84ff" data-c="#0a84ff" onclick="pickColor(this)"></div>
+            <div class="swatch"    style="background:#30d158" data-c="#30d158" onclick="pickColor(this)"></div>
+            <div class="swatch"    style="background:#a855f7" data-c="#a855f7" onclick="pickColor(this)"></div>
+            <div class="swatch"    style="background:#ff453a" data-c="#ff453a" onclick="pickColor(this)"></div>
+            <div class="swatch"    style="background:#ffd60a" data-c="#ffd60a" onclick="pickColor(this)"></div>
+            <div class="swatch"    style="background:#5ac8fa" data-c="#5ac8fa" onclick="pickColor(this)"></div>
+            <div class="swatch"    style="background:#ec4899" data-c="#ec4899" onclick="pickColor(this)"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="s-title">Pool</div>
+      <div class="g-list">
+        <div class="g-row">
+          <span class="g-row-label">URL</span>
+          <input class="g-row-input mono" id="pUrl" placeholder="solo.ckpool.org" autocomplete="off" autocapitalize="none"/>
+        </div>
+        <div class="g-row">
+          <span class="g-row-label">Port</span>
+          <input class="g-row-input" id="pPort" type="number" placeholder="3333"/>
+        </div>
+        <div class="g-row">
+          <span class="g-row-label">User</span>
+          <input class="g-row-input mono" id="pUser" placeholder="bc1q…" autocapitalize="none"/>
+        </div>
+        <div class="g-row">
+          <span class="g-row-label">Passwort</span>
+          <input class="g-row-input" id="pPassword" placeholder="x"/>
+        </div>
+      </div>
+      <div class="s-footer">Worker wird gesetzt als <code style="font-family:Menlo,monospace;color:var(--accent)">adresse.MinerName</code></div>
+
+      <div class="s-title" style="margin-top:20px">Stratum</div>
+      <div class="g-list">
+        <div class="g-row">
+          <span class="g-row-label">Diff.</span>
+          <input class="g-row-input" id="pDifficulty" type="number" placeholder="0"/>
+        </div>
+        <div class="g-row">
+          <span class="g-row-label">Extranonce Subscribe</span>
+          <label class="ios-toggle">
+            <input type="checkbox" id="pExtranonce">
+            <div class="ios-toggle-track"></div>
+          </label>
+        </div>
+      </div>
+      <div class="s-footer" style="margin-bottom:24px">0 = Pool entscheidet die Difficulty</div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Miner Sheet -->
+<div class="overlay hidden" id="minerSheet">
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <div class="sheet-nav">
+      <button class="sheet-nav-btn" onclick="closeSheet('minerSheet')">Abbrechen</button>
+      <span class="sheet-nav-title" id="minerSheetTitle">Neuer Miner</span>
+      <button class="sheet-nav-btn" onclick="saveMiner()">Sichern</button>
+    </div>
+    <div class="sheet-scroll">
+      <div class="s-title">Miner</div>
+      <div class="g-list">
+        <div class="g-row">
+          <span class="g-row-label">Name</span>
+          <input class="g-row-input" id="mName" placeholder="BitAxe_1" autocomplete="off"/>
+        </div>
+        <div class="g-row">
+          <span class="g-row-label">IP-Adresse</span>
+          <input class="g-row-input mono" id="mIp" placeholder="192.168.1.100" type="text" inputmode="decimal" autocapitalize="none"/>
+        </div>
+        <div class="g-row">
+          <span class="g-row-label">Modell</span>
+          <input class="g-row-input" id="mModel" placeholder="Supra 401 (optional)"/>
+        </div>
+      </div>
+      <div class="s-footer" style="margin-bottom:24px">Der Name wird als Workername verwendet: <code style="font-family:Menlo,monospace;color:var(--accent)">adresse.Name</code></div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Sheet -->
+<div class="overlay hidden" id="confirmSheet">
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <div class="sheet-nav">
+      <button class="sheet-nav-btn" onclick="closeSheet('confirmSheet')">Abbrechen</button>
+      <span class="sheet-nav-title">Bestätigen</span>
+      <button class="sheet-nav-btn" id="confirmOkBtn" style="color:var(--red)">OK</button>
+    </div>
+    <div class="sheet-scroll">
+      <div class="g-list">
+        <div class="g-row" style="padding:16px">
+          <p id="confirmText" style="font-size:15px;color:var(--text2);line-height:1.6"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Inspect Sheet -->
+<div class="overlay hidden" id="inspectSheet">
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <div class="sheet-nav">
+      <button class="sheet-nav-btn" onclick="closeSheet('inspectSheet')">Schließen</button>
+      <span class="sheet-nav-title">API-Felder</span>
+      <span id="inspectIp" style="font-size:12px;color:var(--text3);font-family:Menlo,monospace"></span>
+    </div>
+    <div class="sheet-scroll" id="inspectContent" style="padding-top:4px"></div>
+  </div>
+</div>
+
+<!-- Settings Sheet -->
+<div class="overlay hidden" id="settingsSheet">
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <div class="sheet-nav">
+      <span></span>
+      <span class="sheet-nav-title">Einstellungen</span>
+      <button class="sheet-nav-btn" onclick="closeSheet('settingsSheet')">Fertig</button>
+    </div>
+    <div class="sheet-scroll">
+
+      <div class="s-title">Erscheinungsbild</div>
+      <div class="theme-grid">
+        <div class="theme-card on" data-theme="dark" onclick="setTheme('dark')">
+          <div class="theme-preview" style="background:linear-gradient(135deg,#1c1c1e,#000)">⛏️</div>
+          Dark
+        </div>
+        <div class="theme-card" data-theme="midnight" onclick="setTheme('midnight')">
+          <div class="theme-preview" style="background:linear-gradient(135deg,#1a1a2e,#000010)">🌙</div>
+          Midnight
+        </div>
+        <div class="theme-card" data-theme="matrix" onclick="setTheme('matrix')">
+          <div class="theme-preview" style="background:linear-gradient(135deg,#001a00,#000500)">🟢</div>
+          Matrix
+        </div>
+        <div class="theme-card" data-theme="amber" onclick="setTheme('amber')">
+          <div class="theme-preview" style="background:linear-gradient(135deg,#1c1200,#0d0900)">🔥</div>
+          Amber
+        </div>
+      </div>
+
+      <div class="s-title" style="margin-top:24px">Schriftgröße</div>
+      <div class="g-list">
+        <div class="g-row" style="gap:14px">
+          <button class="btn btn-sm" onclick="adjFs(-1)" style="width:36px;padding:0;height:32px;justify-content:center;font-size:20px;color:var(--text2)">−</button>
+          <div class="fs-track" style="flex:1"><div class="fs-fill" id="fsBar"></div></div>
+          <button class="btn btn-sm" onclick="adjFs(+1)" style="width:36px;padding:0;height:32px;justify-content:center;font-size:20px;color:var(--text2)">+</button>
+          <span class="fs-lbl" id="fsLbl"></span>
+        </div>
+        <div class="g-row" style="cursor:pointer" onclick="adjFs(0,1.0)">
+          <span class="g-row-label">Zurücksetzen</span>
+          <span class="g-row-chevron">↺</span>
+        </div>
+      </div>
+
+      <div class="s-title" style="margin-top:24px">Info</div>
+      <div class="g-list">
+        <div class="g-row" onclick="openAbout()" style="cursor:pointer">
+          <div class="g-row-icon" style="background:rgba(255,159,10,.15)">⛏️</div>
+          <span class="g-row-label">Über BitAxe Pool Manager</span>
+          <span class="g-row-chevron">›</span>
+        </div>
+      </div>
+      <div style="height:16px"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- About Sheet -->
+<div class="overlay hidden" id="aboutSheet">
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <div class="sheet-nav">
+      <span></span>
+      <span class="sheet-nav-title">Über</span>
+      <button class="sheet-nav-btn" onclick="closeSheet('aboutSheet')">Fertig</button>
+    </div>
+    <div class="sheet-scroll" style="text-align:center;padding-top:20px">
+      <div style="font-size:72px;margin-bottom:12px">⛏️</div>
+      <div style="font-size:22px;font-weight:700;letter-spacing:-.5px">BitAxe Pool Manager</div>
+      <div style="font-size:14px;color:var(--accent);margin-top:4px;margin-bottom:28px;font-family:Menlo,monospace">v1.5.0</div>
+
+      <div class="g-list" style="text-align:left;margin-bottom:10px">
+        <div class="g-row" style="min-height:54px">
+          <div class="g-row-icon" style="background:rgba(255,159,10,.15)">👤</div>
+          <div style="flex:1">
+            <div style="font-size:15px;font-weight:500">Gerd Kühner</div>
+            <div style="font-size:13px;color:var(--text3)">kuehner.g@gmail.com</div>
+          </div>
+        </div>
+        <div class="g-row" style="min-height:54px">
+          <div class="g-row-icon" style="background:rgba(10,132,255,.15)">🤖</div>
+          <div style="flex:1">
+            <div style="font-size:15px;font-weight:500">Claude by Anthropic</div>
+            <div style="font-size:13px;color:var(--text3)">claude.ai</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="g-list" style="text-align:left;margin-bottom:24px">
+        <div class="g-row"><span class="g-row-label">Version</span><span class="g-row-value">1.5.0</span></div>
+        <div class="g-row"><span class="g-row-label">Lizenz</span><span class="g-row-value">MIT</span></div>
+        <div class="g-row"><span class="g-row-label">Getestet auf</span><span class="g-row-value">Supra 401</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-stack" id="toasts"></div>
+
+<!-- ═══════════════ SCRIPT ════════════════════════════════ -->
+<script>
+// ─── State ────────────────────────────────────────────────
+let appData = { miners: [], presets: [] };
+let statuses = {};
+let editPresetId = null;
+let editMinerId  = null;
+let selColor     = '#ff9f0a';
+let activePid    = null;
+let curPage      = 'fleet';
+
+// ─── API ──────────────────────────────────────────────────
+const api = {
+  load:     ()             => fetch('/api/data').then(r=>r.json()),
+  save:     (d)            => fetch('/api/data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}),
+  status:   (ip)           => fetch('/api/miner/status?ip='+encodeURIComponent(ip)).then(r=>r.json()),
+  rawinfo:  (ip)           => fetch('/api/miner/rawinfo?ip='+encodeURIComponent(ip)).then(r=>r.json()),
+  apply:    (ip,n,p,s)     => fetch('/api/miner/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ip,minerName:n,preset:p,slot:s})}).then(r=>r.json()),
+  applyAll: (miners,p,s)   => fetch('/api/miner/apply-all',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({miners,preset:p,slot:s})}).then(r=>r.json()),
+};
+
+// ─── Init ─────────────────────────────────────────────────
+async function init() {
+  loadPrefs();
+  appData = await api.load();
+  renderAll();
+  refreshAll();
+  setInterval(refreshAll, 60000);
+}
+function renderAll() { renderFleet(); renderPresetList(); renderMinerList(); }
+
+// ─── Pages ────────────────────────────────────────────────
+const pageTitles = { fleet:'Fleet', presets:'Presets', miners:'Miner' };
+function showPage(name) {
+  curPage = name;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  document.getElementById('navTitle').textContent = pageTitles[name];
+  // nav action button
+  const btn = document.getElementById('navActionBtn');
+  if (name === 'presets') { btn.textContent='+'; btn.style.display='flex'; btn._action='preset'; }
+  else if (name === 'miners') { btn.textContent='+'; btn.style.display='flex'; btn._action='miner'; }
+  else { btn.style.display='none'; }
+}
+function navAction() {
+  const a = document.getElementById('navActionBtn')._action;
+  if (a==='preset') openPresetSheet();
+  else if (a==='miner') openMinerSheet();
+}
+// hide + btn on fleet by default
+document.getElementById('navActionBtn').style.display = 'none';
+
+// ─── Fleet ────────────────────────────────────────────────
+function renderFleet() {
+  const total   = appData.miners.length;
+  const online  = appData.miners.filter(m=>statuses[m.ip]?.online).length;
+  const totHash = appData.miners.reduce((a,m)=>a+(statuses[m.ip]?.data?.hashRate||0),0);
+  const totWatt = appData.miners.reduce((a,m)=>a+(statuses[m.ip]?.data?.power||0),0);
+
+  document.getElementById('fleetStats').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Online</div>
+      <div class="stat-value" style="color:var(--green)">${online}<span class="stat-unit">/${total}</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Hashrate</div>
+      <div class="stat-value" style="color:var(--accent)">${fmtH(totHash)}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Leistung</div>
+      <div class="stat-value" style="color:var(--blue)">${totWatt.toFixed(1)}<span class="stat-unit">W</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Presets</div>
+      <div class="stat-value">${appData.presets.length}</div>
+    </div>`;
+
+  // Active preset banner
+  let bar = '';
+  if (activePid && total > 0) {
+    const p = appData.presets.find(x=>x.id===activePid);
+    if (p) bar = `<div class="preset-pill">
+      <div class="preset-item-icon" style="background:${p.color}22;width:36px;height:36px">${p.icon||'⛏️'}</div>
+      <div class="preset-pill-info">
+        <div class="preset-pill-name">${esc(p.name)}</div>
+        <div class="preset-pill-url">${esc(p.pool_url)}:${p.pool_port}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <button class="btn btn-primary btn-sm" onclick="applyAll('${p.id}',1)">Alle → Slot 1</button>
+        <button class="btn btn-sm" style="color:var(--blue)" onclick="applyAll('${p.id}',2)">Alle → Slot 2</button>
+      </div>
+    </div>`;
+  }
+  document.getElementById('applyBar').innerHTML = bar;
+
+  if (!total) {
+    document.getElementById('minerCards').innerHTML = `<div class="empty">
+      <div class="empty-icon">🖥</div>
+      <div class="empty-title">Keine Miner</div>
+      <div style="font-size:14px;color:var(--text3);margin-top:4px">Füge deinen ersten Miner hinzu</div>
+      <button class="btn btn-primary" style="margin-top:16px" onclick="showPage('miners');openMinerSheet()">Miner hinzufügen</button>
+    </div>`;
+    return;
+  }
+  document.getElementById('minerCards').innerHTML = appData.miners.map(renderMinerCard).join('');
+}
+
+function renderMinerCard(m) {
+  const s  = statuses[m.ip];
+  const sc = !s ? '' : s.loading ? 'loading' : s.online ? 'online' : 'offline';
+  const d  = s?.data || {};
+
+  let body = '';
+  if (s?.online) {
+    const tempColor = (d.temp||0)>70?'var(--red)':(d.temp||0)>60?'var(--yellow)':'var(--green)';
+    body = `
+      <div class="metrics">
+        <div class="metric"><div class="metric-lbl">Hashrate</div><div class="metric-val" style="color:var(--accent)">${fmtH(d.hashRate)}</div></div>
+        <div class="metric"><div class="metric-lbl">Temp</div><div class="metric-val" style="color:${tempColor}">${(d.temp||0).toFixed(0)}°</div></div>
+        <div class="metric"><div class="metric-lbl">Watt</div><div class="metric-val" style="color:var(--blue)">${(d.power||0).toFixed(1)}</div></div>
+      </div>
+      <div class="pool-box">
+        <div class="pool-box-lbl">Aktueller Pool</div>
+        <span style="color:var(--text)">${esc(d.stratumURL||'—')}${d.stratumPort?':'+d.stratumPort:''}</span>
+        ${s.poolMs!=null?`<span style="color:${s.poolMs<50?'var(--green)':s.poolMs<150?'var(--yellow)':'var(--red)'};margin-left:6px">${s.poolMs}ms</span>`:''}
+        <br><span style="color:var(--text3);font-family:Menlo,monospace;font-size:11px">${esc(d.stratumUser||'—')}</span>
+      </div>`;
+  } else if (s?.loading) {
+    body = `<div style="text-align:center;padding:14px;color:var(--text3);font-size:13px">Lade…</div>`;
+  } else if (s) {
+    body = `<div style="text-align:center;padding:14px;color:var(--text3);font-size:13px">Nicht erreichbar</div>`;
+  }
+
+  let slotArea = '';
+  if (activePid) {
+    const p = appData.presets.find(x=>x.id===activePid);
+    if (p) {
+      const w = `${p.pool_user||'…'}.${(m.name||'').replace(/[^a-zA-Z0-9_\-]/g,'_').slice(0,40)}`;
+      slotArea = `<div class="slot-wrap">
+        <div style="font-size:11px;color:var(--text3);font-family:Menlo,monospace;margin-bottom:2px">${esc(w)}</div>
+        <div class="slot-row">
+          <span class="slot-lbl">Slot 1</span>
+          <button class="slot-btn" style="border-color:${p.color};color:${p.color}" onclick="applyOne('${esc(m.ip)}','${esc(m.name)}','${p.id}',1)">💾 ${esc(p.name)}</button>
+        </div>
+        <div class="slot-row">
+          <span class="slot-lbl">Slot 2</span>
+          <button class="slot-btn" style="border-color:var(--blue);color:var(--blue)" onclick="applyOne('${esc(m.ip)}','${esc(m.name)}','${p.id}',2)">💾 ${esc(p.name)}</button>
+        </div>
+      </div>`;
+    }
+  } else if (appData.presets.length) {
+    slotArea = `<div style="font-size:12px;color:var(--text3);text-align:center;padding:4px 0">Preset im Tab "Presets" auswählen</div>`;
+  }
+
+  return `<div class="miner-card ${sc}">
+    <div class="mc-head">
+      <div class="dot ${sc}"></div>
+      <div style="flex:1">
+        <div style="font-size:15px;font-weight:600;letter-spacing:-.3px">${esc(m.name)}</div>
+        <div style="font-size:12px;color:var(--text3);font-family:Menlo,monospace;margin-top:1px">${esc(m.ip)}${m.model?` · ${esc(m.model)}`:''}</div>
+      </div>
+      <button class="icon-btn" onclick="showInspect('${esc(m.ip)}')" title="API-Felder">🔍</button>
+      <button class="icon-btn" onclick="refreshOne('${esc(m.ip)}')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2.5" stroke-linecap="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      </button>
+    </div>
+    ${body || slotArea ? `<div class="mc-body">${body}${slotArea}</div>` : ''}
+  </div>`;
+}
+
+// ─── Presets ──────────────────────────────────────────────
+function renderPresetList() {
+  if (!appData.presets.length) {
+    document.getElementById('presetList').innerHTML = `<div class="empty">
+      <div class="empty-icon">⚡</div>
+      <div class="empty-title">Keine Presets</div>
+      <div style="font-size:14px;color:var(--text3);margin-top:4px">Erstelle dein erstes Pool-Preset</div>
+      <button class="btn btn-primary" style="margin-top:16px" onclick="openPresetSheet()">Preset erstellen</button>
+    </div>`;
+    return;
+  }
+  document.getElementById('presetList').innerHTML = appData.presets.map(p=>`
+    <div class="preset-item ${activePid===p.id?'selected':''}">
+      <div class="preset-item-main" onclick="selectPreset('${p.id}')">
+        <div class="preset-item-icon" style="background:${p.color}22">${p.icon||'⛏️'}</div>
+        <div class="preset-item-info">
+          <div class="preset-item-name">${esc(p.name)}</div>
+          <div class="preset-item-url">${esc(p.pool_url)}:${p.pool_port}</div>
+          <div class="preset-item-tags">
+            ${p.difficulty?`<span class="tag">diff:${p.difficulty}</span>`:''}
+            ${p.extranonce?`<span class="tag green">Extranonce</span>`:''}
+          </div>
+        </div>
+        ${activePid===p.id?`<svg width="20" height="20" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`:'<span style="color:var(--text3);font-size:18px">›</span>'}
+      </div>
+      <div class="preset-item-actions">
+        <button class="btn btn-sm" onclick="openPresetSheet('${p.id}')">Bearbeiten</button>
+        <button class="btn btn-sm btn-danger" onclick="deletePreset('${p.id}')">Löschen</button>
+      </div>
+    </div>`).join('');
+}
+
+function selectPreset(id) {
+  activePid = id === activePid ? null : id;
+  renderPresetList(); renderFleet();
+  if (activePid) { showPage('fleet'); toast('Preset ausgewählt — tippe Slot 1/2 pro Miner','info'); }
+}
+
+function openPresetSheet(id=null) {
+  editPresetId = id;
+  document.getElementById('presetSheetTitle').textContent = id ? 'Bearbeiten' : 'Neues Preset';
+  if (id) {
+    const p = appData.presets.find(x=>x.id===id);
+    document.getElementById('pName').value       = p.name||'';
+    document.getElementById('pIcon').value       = p.icon||'';
+    document.getElementById('pUrl').value        = p.pool_url||'';
+    document.getElementById('pPort').value       = p.pool_port||3333;
+    document.getElementById('pUser').value       = p.pool_user||'';
+    document.getElementById('pPassword').value   = p.pool_password||'x';
+    document.getElementById('pDifficulty').value = p.difficulty||0;
+    document.getElementById('pExtranonce').checked = !!p.extranonce;
+    selColor = p.color||'#ff9f0a';
+  } else {
+    ['pName','pIcon','pUrl','pUser'].forEach(i=>{ document.getElementById(i).value=''; });
+    document.getElementById('pPort').value = '3333';
+    document.getElementById('pPassword').value = 'x';
+    document.getElementById('pDifficulty').value = '0';
+    document.getElementById('pExtranonce').checked = false;
+    selColor = '#ff9f0a';
+  }
+  document.querySelectorAll('.swatch').forEach(s=>s.classList.toggle('on', s.dataset.c===selColor));
+  openSheet('presetSheet');
+}
+
+function savePreset() {
+  const name = document.getElementById('pName').value.trim();
+  const url  = document.getElementById('pUrl').value.trim();
+  if (!name || !url) { toast('Name und URL erforderlich','error'); return; }
+  const data = {
+    name, icon: document.getElementById('pIcon').value.trim()||'⛏️', color: selColor,
+    pool_url: url, pool_port: parseInt(document.getElementById('pPort').value)||3333,
+    pool_user: document.getElementById('pUser').value.trim(),
+    pool_password: document.getElementById('pPassword').value.trim()||'x',
+    difficulty: parseInt(document.getElementById('pDifficulty').value)||0,
+    extranonce: document.getElementById('pExtranonce').checked,
+  };
+  if (editPresetId) Object.assign(appData.presets.find(x=>x.id===editPresetId), data);
+  else appData.presets.push({ id:'p_'+Date.now(), ...data });
+  persist(); closeSheet('presetSheet'); renderPresetList(); renderFleet();
+  toast('Preset gespeichert','success');
+}
+
+function deletePreset(id) {
+  document.getElementById('confirmText').textContent = `"${appData.presets.find(p=>p.id===id)?.name}" wirklich löschen?`;
+  document.getElementById('confirmOkBtn').onclick = () => {
+    appData.presets = appData.presets.filter(p=>p.id!==id);
+    if (activePid===id) activePid=null;
+    persist(); closeSheet('confirmSheet'); renderPresetList(); renderFleet();
+    toast('Preset gelöscht','info');
+  };
+  openSheet('confirmSheet');
+}
+
+function pickColor(el) {
+  selColor = el.dataset.c;
+  document.querySelectorAll('.swatch').forEach(s=>s.classList.toggle('on', s===el));
+}
+
+// ─── Miners ───────────────────────────────────────────────
+function renderMinerList() {
+  if (!appData.miners.length) {
+    document.getElementById('minerList').innerHTML = `<div class="empty">
+      <div class="empty-icon">⛏️</div>
+      <div class="empty-title">Keine Miner</div>
+    </div>`;
+    return;
+  }
+  document.getElementById('minerList').innerHTML = appData.miners.map(m => {
+    const s  = statuses[m.ip];
+    const sc = !s?'':s.loading?'loading':s.online?'online':'offline';
+    const h  = s?.data ? fmtH(s.data.hashRate) : '—';
+    return `<div class="miner-item">
+      <div class="miner-item-row">
+        <div class="dot ${sc}"></div>
+        <div style="flex:1">
+          <div style="font-size:15px;font-weight:500">${esc(m.name)}</div>
+          <div style="font-size:12px;color:var(--text3);font-family:Menlo,monospace">${esc(m.ip)}${m.model?` · ${esc(m.model)}`:''}</div>
+        </div>
+        <span style="font-size:13px;color:var(--accent);font-family:Menlo,monospace;margin-right:8px">${h}</span>
+        <button class="icon-btn" onclick="openMinerSheet('${m.id}')">✎</button>
+        <button class="icon-btn" style="color:var(--red)" onclick="deleteMiner('${m.id}')">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openMinerSheet(id=null) {
+  editMinerId = id;
+  document.getElementById('minerSheetTitle').textContent = id ? 'Bearbeiten' : 'Neuer Miner';
+  if (id) {
+    const m = appData.miners.find(x=>x.id===id);
+    document.getElementById('mName').value  = m.name;
+    document.getElementById('mIp').value    = m.ip;
+    document.getElementById('mModel').value = m.model||'';
+  } else {
+    ['mName','mIp','mModel'].forEach(i=>{ document.getElementById(i).value=''; });
+  }
+  openSheet('minerSheet');
+}
+
+function saveMiner() {
+  const name  = document.getElementById('mName').value.trim();
+  const ip    = document.getElementById('mIp').value.trim();
+  const model = document.getElementById('mModel').value.trim();
+  if (!name || !ip) { toast('Name und IP erforderlich','error'); return; }
+  if (editMinerId) Object.assign(appData.miners.find(x=>x.id===editMinerId), {name,ip,model});
+  else appData.miners.push({ id:'m_'+Date.now(), name, ip, model });
+  persist(); closeSheet('minerSheet'); renderAll();
+  toast('Miner gespeichert','success');
+}
+
+function deleteMiner(id) {
+  document.getElementById('confirmText').textContent = `"${appData.miners.find(m=>m.id===id)?.name}" wirklich entfernen?`;
+  document.getElementById('confirmOkBtn').onclick = () => {
+    appData.miners = appData.miners.filter(m=>m.id!==id);
+    persist(); closeSheet('confirmSheet'); renderAll();
+    toast('Miner entfernt','info');
+  };
+  openSheet('confirmSheet');
+}
+
+// ─── Refresh ──────────────────────────────────────────────
+async function refreshAll() { for (const m of appData.miners) refreshOne(m.ip); }
+
+async function refreshOne(ip) {
+  statuses[ip] = { loading:true };
+  renderFleet(); renderMinerList();
+  const r = await api.status(ip);
+  statuses[ip] = r.success
+    ? { online:true, loading:false, data:r.data, poolMs:r.poolMs }
+    : { online:false, loading:false, error:r.error };
+  renderFleet(); renderMinerList();
+}
+
+// ─── Apply ────────────────────────────────────────────────
+async function applyOne(ip, name, pid, slot) {
+  const p = appData.presets.find(x=>x.id===pid); if (!p) return;
+  const lbl = slot===2 ? 'Slot 2' : 'Slot 1';
+  toast(`Speichere ${lbl}…`, 'info');
+  const r = await api.apply(ip, name, p, slot);
+  if (r.success) { toast(`${lbl} gesetzt ✓`, 'success'); setTimeout(()=>refreshOne(ip), 5000); }
+  else toast(r.error, 'error');
+}
+
+function applyAll(pid, slot) {
+  const p = appData.presets.find(x=>x.id===pid);
+  const lbl = slot===2 ? 'Slot 2' : 'Slot 1';
+  document.getElementById('confirmText').textContent =
+    `"${p.name}" als ${lbl} auf alle ${appData.miners.length} Miner speichern und neu starten?`;
+  document.getElementById('confirmOkBtn').onclick = async () => {
+    closeSheet('confirmSheet');
+    toast(`Wende ${lbl} auf ${appData.miners.length} Miner an…`, 'info');
+    const res  = await api.applyAll(appData.miners, p, slot);
+    const ok   = res.filter(r=>r.success).length;
+    const fail = res.filter(r=>!r.success).length;
+    toast(fail===0 ? `${ok} Miner gesetzt ✓` : `${ok} OK, ${fail} Fehler`, fail===0?'success':'error');
+    setTimeout(refreshAll, 5000);
+  };
+  openSheet('confirmSheet');
+}
+
+// ─── Inspect ──────────────────────────────────────────────
+async function showInspect(ip) {
+  document.getElementById('inspectIp').textContent = ip;
+  document.getElementById('inspectContent').innerHTML =
+    '<div style="padding:20px;text-align:center;color:var(--text3)">Lade…</div>';
+  openSheet('inspectSheet');
+  const r = await api.rawinfo(ip);
+  if (!r.success) {
+    document.getElementById('inspectContent').innerHTML =
+      `<div style="padding:16px;color:var(--red)">${esc(r.error)}</div>`; return;
+  }
+  const hl = ['difficulty','extranonce','stratumurl','stratumport','stratumuser','fallback'];
+  document.getElementById('inspectContent').innerHTML =
+    `<div style="padding:0 16px">` +
+    Object.keys(r.data).sort().map(k=>{
+      const hi = hl.some(x=>k.toLowerCase().includes(x));
+      return `<div class="inspect-row">
+        <span class="inspect-key ${hi?'hl':''}">${esc(k)}</span>
+        <span class="inspect-val">${esc(JSON.stringify(r.data[k]))}</span>
+      </div>`;
+    }).join('') + '</div>';
+}
+
+// ─── Sheet helpers ─────────────────────────────────────────
+function openSheet(id)  { document.getElementById(id).classList.remove('hidden'); }
+function closeSheet(id) { document.getElementById(id).classList.add('hidden'); }
+
+// ─── Settings ─────────────────────────────────────────────
+let theme = 'dark', fs = 1.0;
+
+function loadPrefs() {
+  try {
+    const p = JSON.parse(localStorage.getItem('bpm')||'{}');
+    if (p.theme) setTheme(p.theme, true);
+    if (p.fs)    setFs(p.fs, true);
+  } catch(e) {}
+}
+function savePrefs() {
+  try { localStorage.setItem('bpm', JSON.stringify({theme, fs})); } catch(e) {}
+}
+function openSettings() { updateThemeCards(); updateFsUI(); openSheet('settingsSheet'); }
+function openAbout()    { closeSheet('settingsSheet'); setTimeout(()=>openSheet('aboutSheet'),150); }
+
+function setTheme(t, silent=false) {
+  theme = t;
+  document.documentElement.setAttribute('data-theme', t==='dark' ? '' : t);
+  updateThemeCards();
+  if (!silent) savePrefs();
+}
+function updateThemeCards() {
+  document.querySelectorAll('.theme-card').forEach(c=>c.classList.toggle('on', c.dataset.theme===theme));
+}
+function adjFs(delta, abs=null, silent=false) {
+  const steps = [.7,.75,.8,.85,.9,.95,1,1.05,1.1,1.15,1.2,1.3,1.4];
+  if (abs!==null) { fs=abs; }
+  else {
+    const i = steps.findIndex(s=>Math.abs(s-fs)<.01);
+    const ni = Math.max(0,Math.min(steps.length-1, i+delta));
+    fs = steps[ni];
+  }
+  document.documentElement.style.setProperty('--fs', fs);
+  updateFsUI();
+  if (!silent) savePrefs();
+}
+function updateFsUI() {
+  const pct = Math.round((fs-.7)/(.7)*100);
+  const bar = document.getElementById('fsBar'); if (bar) bar.style.width = pct+'%';
+  const lbl = document.getElementById('fsLbl'); if (lbl) lbl.textContent = Math.round(fs*100)+'%';
+}
+
+// ─── Toast ─────────────────────────────────────────────────
+function toast(msg, type='info') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<div class="toast-dot"></div>${esc(msg)}`;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),300); }, 3500);
+}
+
+// ─── Helpers ───────────────────────────────────────────────
+function fmtH(gh) {
+  if (!gh) return '—';
+  if (gh>=1000) return (gh/1000).toFixed(2)+' TH/s';
+  if (gh>=1)    return gh.toFixed(2)+' GH/s';
+  return (gh*1000).toFixed(0)+' MH/s';
+}
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function persist() { api.save(appData); }
+
+// ─── Service Worker ────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(()=>{});
+}
+
+init();
+</script>
+</body>
+</html>

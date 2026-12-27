@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#1a1a1a"/>
+      <stop offset="100%" stop-color="#0a0a0a"/>
+    </radialGradient>
+    <linearGradient id="bolt" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffb300"/>
+      <stop offset="100%" stop-color="#f7931a"/>
+    </linearGradient>
+    <linearGradient id="axe" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#888"/>
+      <stop offset="100%" stop-color="#444"/>
+    </linearGradient>
+  </defs>
+  <!-- Background circle -->
+  <circle cx="128" cy="128" r="128" fill="url(#bg)"/>
+  <!-- Orange ring -->
+  <circle cx="128" cy="128" r="118" fill="none" stroke="#f7931a" stroke-width="4" opacity="0.4"/>
+  <!-- Pickaxe handle -->
+  <rect x="118" y="110" width="14" height="90" rx="7" fill="url(#axe)" transform="rotate(-35 128 128)"/>
+  <!-- Pickaxe head body -->
+  <ellipse cx="155" cy="85" rx="34" ry="18" fill="url(#axe)" transform="rotate(-35 155 85)"/>
+  <!-- Pickaxe sharp tip left -->
+  <polygon points="108,62 122,80 96,88" fill="#666"/>
+  <!-- Pickaxe sharp tip right -->
+  <polygon points="185,74 172,92 196,96" fill="#555"/>
+  <!-- Lightning bolt overlay -->
+  <polygon points="136,54 116,122 132,122 120,182 152,104 134,104 150,54" fill="url(#bolt)" opacity="0.92"/>
+  <!-- Shine -->
+  <circle cx="88" cy="72" r="18" fill="white" opacity="0.04"/>
+</svg>

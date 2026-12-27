@@ -1,0 +1,14 @@
+{
+  "name": "BitAxe Pool Manager",
+  "short_name": "BitAxe",
+  "description": "Fleet Manager für BitAxe Miner",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080808",
+  "theme_color": "#f7931a",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

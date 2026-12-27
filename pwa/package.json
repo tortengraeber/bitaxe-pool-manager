@@ -1,0 +1,13 @@
+{
+  "name": "bitaxe-pwa",
+  "version": "1.5.0",
+  "description": "BitAxe Pool Manager — PWA Server",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.0"
+  }
+}
