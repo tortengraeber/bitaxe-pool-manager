@@ -49,6 +49,6 @@ Siehe [CHANGELOG.md](./CHANGELOG.md).
 
 ## Lizenz
 
-MIT © 2026 [Gerd Kühner](mailto:kuehner.g@gmail.com) — siehe [LICENSE](./LICENSE)
+MIT © 2026 tortengraeber — siehe [LICENSE](./LICENSE)
 
 *Entwickelt mit [Claude](https://claude.ai) von Anthropic*
